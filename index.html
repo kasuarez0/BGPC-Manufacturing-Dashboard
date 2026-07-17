@@ -1,0 +1,1032 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BGPC Manufacturing - Real-Time Enterprise Production Dashboard</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Configure Tailwind for Dark Mode class -->
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+        }
+    </script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        
+        /* Remove up/down arrows from number inputs */
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button { 
+            -webkit-appearance: none; 
+            margin: 0; 
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 min-h-screen flex flex-col md:flex-row transition-colors duration-200">
+
+    <!-- SIDEBAR -->
+    <aside class="w-full md:w-64 bg-white dark:bg-slate-950 border-r border-slate-200 dark:border-slate-800 flex flex-col justify-between shrink-0 transition-colors duration-200">
+        <div class="p-6">
+            <div class="flex items-center gap-3 mb-8">
+                <div class="bg-blue-600 p-2 rounded-lg text-white shadow-md">
+                    <i data-lucide="factory" class="w-6 h-6"></i>
+                </div>
+                <span class="font-bold text-lg tracking-wider text-slate-900 dark:text-white">BGPC Manufacturing</span>
+            </div>
+            
+            <p class="text-xs font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider px-4 mb-3">Dashboards</p>
+            <nav class="space-y-1 mb-6">
+                <button onclick="switchSection('main_dashboard')" id="nav-main_dashboard" class="w-full flex items-center gap-3 px-4 py-3 rounded-lg bg-blue-600 text-white font-semibold transition text-left shadow-md shadow-blue-500/20">
+                    <i data-lucide="layout-dashboard" class="w-5 h-5"></i> Planning Overview
+                </button>
+            </nav>
+
+            <p class="text-xs font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider px-4 mb-3">Line Sections</p>
+            <nav class="space-y-1">
+                <!-- Model Master Moved to Line Sections Category as its own tab -->
+                <button onclick="switchSection('model_master')" id="nav-model_master" class="w-full flex items-center justify-between px-4 py-3 rounded-lg text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-slate-100 transition text-left">
+                    <span class="flex items-center gap-3"><i data-lucide="database" class="w-5 h-5"></i> Model Master</span>
+                    <span class="w-2 h-2 rounded-full bg-blue-500"></span>
+                </button>
+                <button onclick="switchSection('smt')" id="nav-smt" class="w-full flex items-center justify-between px-4 py-3 rounded-lg text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-slate-100 transition text-left">
+                    <span class="flex items-center gap-3"><i data-lucide="cpu" class="w-5 h-5"></i> SMT</span>
+                    <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                </button>
+                <button onclick="switchSection('subwork')" id="nav-subwork" class="w-full flex items-center justify-between px-4 py-3 rounded-lg text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-slate-100 transition text-left">
+                    <span class="flex items-center gap-3"><i data-lucide="layers" class="w-5 h-5"></i> Subwork</span>
+                    <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                </button>
+                <button onclick="switchSection('manual_insert')" id="nav-manual_insert" class="w-full flex items-center justify-between px-4 py-3 rounded-lg text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-slate-100 transition text-left">
+                    <span class="flex items-center gap-3"><i data-lucide="hand" class="w-5 h-5"></i> Manual Insert</span>
+                    <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                </button>
+                <button onclick="switchSection('assembly')" id="nav-assembly" class="w-full flex items-center justify-between px-4 py-3 rounded-lg text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-slate-100 transition text-left">
+                    <span class="flex items-center gap-3"><i data-lucide="wrench" class="w-5 h-5"></i> Assembly</span>
+                    <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                </button>
+                <button onclick="switchSection('packing')" id="nav-packing" class="w-full flex items-center justify-between px-4 py-3 rounded-lg text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-slate-100 transition text-left">
+                    <span class="flex items-center gap-3"><i data-lucide="package" class="w-5 h-5"></i> Packing</span>
+                    <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                </button>
+            </nav>
+        </div>
+        
+        <div class="p-6 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 transition-colors duration-200">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-full bg-slate-200 dark:bg-slate-800 flex items-center justify-center font-bold text-blue-600 dark:text-blue-400" id="sync-status-icon">
+                    LS
+                </div>
+                <div>
+                    <p class="text-sm font-semibold text-slate-900 dark:text-white" id="sync-status-label">Local Storage Mode</p>
+                    <p class="text-xs text-amber-600 dark:text-amber-400 flex items-center gap-1" id="sync-status-sub">
+                        <span class="w-2 h-2 rounded-full bg-amber-500 dark:bg-amber-400 inline-block"></span> Save on refresh only
+                    </p>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="flex-1 flex flex-col min-w-0 overflow-y-auto">
+        <!-- HEADER -->
+        <header class="bg-white/80 dark:bg-slate-950/80 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-6 py-4 flex flex-wrap items-center justify-between sticky top-0 z-10 gap-4 transition-colors duration-200">
+            <div>
+                <h1 class="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                    <span id="active-section-title">Planning Overview</span>
+                </h1>
+                <p class="text-xs text-slate-500 dark:text-slate-400 font-medium" id="active-section-desc">Factory-wide operational summary and model-level completion trackers</p>
+            </div>
+            <div class="flex items-center gap-4">
+                <button onclick="toggleTheme()" class="p-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg text-slate-600 dark:text-slate-300 transition" title="Toggle Light/Dark Mode">
+                    <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
+                    <i data-lucide="moon" class="w-4 h-4 block dark:hidden"></i>
+                </button>
+                <button onclick="toggleSyncModal()" class="flex items-center gap-2 px-3 py-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold rounded-lg text-slate-700 dark:text-slate-300 transition border border-slate-200 dark:border-slate-700">
+                    <i data-lucide="cloud-lightning" class="w-4 h-4"></i> Cloud Sync Settings
+                </button>
+                <div class="text-right border-l border-slate-200 dark:border-slate-700 pl-4 ml-2">
+                    <p class="text-sm font-bold text-slate-700 dark:text-slate-300" id="current-time">00:00:00</p>
+                    <p class="text-[10px] uppercase font-bold text-slate-400 dark:text-slate-500 tracking-wider">Philippine Time</p>
+                </div>
+            </div>
+        </header>
+
+        <!-- DASHBOARD CONTAINER -->
+        <div class="p-6 space-y-8 max-w-[1750px] w-full mx-auto">
+            
+            <!-- ================= SECTION 1: EXECUTIVE MAIN DASHBOARD ================= -->
+            <div id="main-dashboard-view" class="space-y-6">
+                <!-- Summary KPI Cards -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-5 rounded-xl shadow-sm transition-colors duration-200">
+                        <p class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Total Active Models</p>
+                        <h3 class="text-3xl font-bold text-slate-900 dark:text-white mt-1" id="dash-total-models">0</h3>
+                    </div>
+                    <div class="bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-5 rounded-xl shadow-sm transition-colors duration-200">
+                        <p class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Total Assy/Sub Assy Output</p>
+                        <h3 class="text-3xl font-bold text-blue-600 dark:text-blue-400 mt-1" id="dash-total-output">0</h3>
+                    </div>
+                    <div class="bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-5 rounded-xl shadow-sm transition-colors duration-200">
+                        <p class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Total Assy/Sub Assy</p>
+                        <h3 class="text-3xl font-bold text-slate-600 dark:text-slate-400 mt-1" id="dash-total-lot">0</h3>
+                    </div>
+                    <div class="bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-5 rounded-xl shadow-sm transition-colors duration-200">
+                        <p class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Factory Completion Rate</p>
+                        <h3 class="text-3xl font-bold text-emerald-600 dark:text-emerald-400 mt-1" id="dash-overall-completion">0%</h3>
+                    </div>
+                </div>
+
+                <!-- Live Section Synchronization Overview -->
+                <div class="bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-sm space-y-4 transition-colors duration-200">
+                    <div class="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
+                        <h3 class="text-sm font-bold tracking-wide uppercase text-slate-900 dark:text-white flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-blue-500 animate-pulse"></span> Running Models
+                        </h3>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse min-w-[1200px]">
+                            <thead>
+                                <tr class="border-b border-slate-200 dark:border-slate-800/80 text-xs font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wide bg-slate-50 dark:bg-slate-900/50">
+                                    <th class="p-4 rounded-tl-lg">Model Name</th>
+                                    <th class="p-4 text-center">Lot Qty</th>
+                                    <th class="p-4 text-center">SMT Line</th>
+                                    <th class="p-4 text-center">Subwork</th>
+                                    <th class="p-4 text-center">Manual Insert</th>
+                                    <th class="p-4 text-center">Assembly</th>
+                                    <th class="p-4 text-center">Packing</th>
+                                    <th class="p-4 text-center">BGPC Ex-fac</th>
+                                    <th class="p-4 text-right rounded-tr-lg">Factory Completion</th>
+                                </tr>
+                            </thead>
+                            <tbody id="executive-horizontal-tbody" class="divide-y divide-slate-100 dark:divide-slate-800/60 text-sm">
+                                <!-- Dynamic Horizontal Run States -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ================= SECTION 2: PRODUCTION LINE VIEW (HORIZONTAL TABLES) ================= -->
+            <div id="production-line-view" class="space-y-6 hidden">
+                <div class="flex flex-wrap items-center justify-between gap-4 bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-4 rounded-xl shadow-sm transition-colors duration-200">
+                    <div>
+                        <h3 class="text-sm font-bold text-slate-900 dark:text-white">Production Line Workspace</h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Daily sub-assembly execution matrix. Target for 9-10 & 14-15 adjusted to 75% for breaks.</p>
+                    </div>
+                    <!-- Date Filter for Per-Day Monitoring -->
+                    <div class="flex items-center gap-3">
+                        <label class="text-xs font-bold text-slate-600 dark:text-slate-400">Monitoring Date:</label>
+                        <input type="date" id="daily-date-filter" class="bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-3 py-1.5 text-sm font-semibold text-slate-900 dark:text-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500" onchange="refreshViews()">
+                    </div>
+                </div>
+
+                <div class="bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden shadow-md transition-colors duration-200">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse min-w-max">
+                            <thead>
+                                <tr class="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/80 text-[10px] font-bold text-slate-600 dark:text-slate-400 uppercase tracking-tight">
+                                    <th class="px-2 py-2 w-28 sticky left-0 bg-slate-100 dark:bg-slate-950 border-r border-slate-200 dark:border-slate-800 z-10 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.1)]">Model Info</th>
+                                    <th class="px-2 py-2 w-28">Sub-Assembly</th>
+                                    <th class="px-2 py-2 w-20 text-center">Start Date</th>
+                                    <th class="px-2 py-2 w-20 text-center">Est. End</th>
+                                    <th class="px-2 py-2 w-16 text-center">Lot Qty</th>
+                                    <th class="px-2 py-2 w-16 text-center border-r border-slate-200 dark:border-slate-800">TGT/hr</th>
+                                    
+                                    <!-- 11-Hour Shifts (12-13 Removed) -->
+                                    <th class="px-1 py-2 text-center bg-slate-100/50 dark:bg-slate-900/30">07-08</th>
+                                    <th class="px-1 py-2 text-center bg-slate-100/50 dark:bg-slate-900/30">08-09</th>
+                                    <th class="px-1 py-2 text-center bg-slate-100/50 dark:bg-slate-900/30 text-amber-600 dark:text-amber-500" title="15 Min Break (75% Target)">09-10</th>
+                                    <th class="px-1 py-2 text-center bg-slate-100/50 dark:bg-slate-900/30">10-11</th>
+                                    <th class="px-1 py-2 text-center bg-slate-100/50 dark:bg-slate-900/30">11-12</th>
+                                    <th class="px-1 py-2 text-center bg-slate-100/50 dark:bg-slate-900/30">13-14</th>
+                                    <th class="px-1 py-2 text-center bg-slate-100/50 dark:bg-slate-900/30 text-amber-600 dark:text-amber-500" title="15 Min Break (75% Target)">14-15</th>
+                                    <th class="px-1 py-2 text-center bg-slate-100/50 dark:bg-slate-900/30">15-16</th>
+                                    <th class="px-1 py-2 text-center bg-slate-100/50 dark:bg-slate-900/30">16-17</th>
+                                    <th class="px-1 py-2 text-center bg-slate-100/50 dark:bg-slate-900/30">17-18</th>
+                                    <th class="px-1 py-2 text-center bg-slate-100/50 dark:bg-slate-900/30 border-r border-slate-200 dark:border-slate-800">18-19</th>
+                                    
+                                    <!-- Dynamic metrics -->
+                                    <th class="px-2 py-2 w-16 text-center bg-blue-50 dark:bg-blue-950/20 text-blue-700 dark:text-blue-400">Total</th>
+                                    <th class="px-2 py-2 w-16 text-right">Comp</th>
+                                    <th class="px-2 py-2 w-8 text-center"></th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100 dark:divide-slate-800/80 text-xs text-slate-700 dark:text-slate-300" id="horizontal-table-body">
+                                <!-- Dynamic JS Rows -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ================= SECTION 3: MODEL MASTER CONFIGURATION (MOVED HERE AS DEDICATED VIEW) ================= -->
+            <div id="model-master-view" class="space-y-6 hidden">
+                <div class="bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl p-6 shadow-sm transition-colors duration-200">
+                    <div class="flex items-center gap-3 mb-6 pb-4 border-b border-slate-200 dark:border-slate-800">
+                        <div class="bg-indigo-100 dark:bg-indigo-600/10 text-indigo-600 dark:text-indigo-400 p-2 rounded-lg">
+                            <i data-lucide="database" class="w-6 h-6"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-base font-bold text-slate-900 dark:text-white">Model Master Configuration</h3>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">Define model structures with section-specific sub-assemblies. Deploy custom lot quantities separately.</p>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <!-- Left: Manage & Add Templates -->
+                        <div class="space-y-4 bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800/80 p-5 rounded-xl transition-colors duration-200">
+                            <h4 class="text-sm font-bold text-slate-900 dark:text-white flex items-center justify-between">
+                                Add/Edit Model Template
+                                <button onclick="resetEditor()" id="cancel-edit-btn" class="hidden text-[10px] text-rose-500 hover:underline uppercase tracking-wide">Cancel Edit</button>
+                            </h4>
+                            <div>
+                                <label class="block text-xs text-slate-600 dark:text-slate-400 mb-1 font-bold">Model / Product Name</label>
+                                <input type="text" id="master-model-name" class="w-full bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-lg px-3 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-sm shadow-sm transition-colors">
+                            </div>
+                            <div class="space-y-3 pt-2 border-t border-slate-200 dark:border-slate-800">
+                                <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Sub-Assemblies (Comma-Separated)</span>
+                                <div>
+                                    <label class="block text-[10px] text-slate-500 uppercase font-bold">SMT Section</label>
+                                    <input type="text" id="sub-smt" class="w-full bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded px-2.5 py-1.5 text-slate-900 dark:text-white text-xs focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 shadow-sm transition-colors" placeholder="SA-SMT-1, SA-SMT-2">
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] text-slate-500 uppercase font-bold">Subwork Section</label>
+                                    <input type="text" id="sub-subwork" class="w-full bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded px-2.5 py-1.5 text-slate-900 dark:text-white text-xs focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 shadow-sm transition-colors" placeholder="SA-SUB-1">
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] text-slate-500 uppercase font-bold">Manual Insert Section</label>
+                                    <input type="text" id="sub-manual" class="w-full bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded px-2.5 py-1.5 text-slate-900 dark:text-white text-xs focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 shadow-sm transition-colors" placeholder="SA-MAN-1">
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] text-slate-500 uppercase font-bold">Assembly Section</label>
+                                    <input type="text" id="sub-assembly" class="w-full bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded px-2.5 py-1.5 text-slate-900 dark:text-white text-xs focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 shadow-sm transition-colors" placeholder="SA-ASY-1">
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] text-slate-500 uppercase font-bold">Packing Section</label>
+                                    <input type="text" id="sub-packing" class="w-full bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded px-2.5 py-1.5 text-slate-900 dark:text-white text-xs focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 shadow-sm transition-colors" placeholder="SA-PKG-1">
+                                </div>
+                            </div>
+                            <button id="save-template-btn" onclick="saveToModelMaster()" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-bold transition mt-2 shadow-md">
+                                Save Model Template
+                            </button>
+                        </div>
+
+                        <!-- Right: Templates & Instant Run Deployer -->
+                        <div class="lg:col-span-2 space-y-4">
+                            <h4 class="text-sm font-bold text-slate-900 dark:text-white">Saved Templates & Run Dispatcher</h4>
+                            <div class="overflow-y-auto max-h-[580px] border border-slate-200 dark:border-slate-800/80 rounded-xl bg-white dark:bg-slate-950 shadow-sm transition-colors duration-200">
+                                <table class="w-full text-left text-sm border-collapse">
+                                    <thead>
+                                        <tr class="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wide">
+                                            <th class="p-4">Model Name</th>
+                                            <th class="p-4">Configuration Map</th>
+                                            <th class="p-4 text-right">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="master-db-body" class="divide-y divide-slate-100 dark:divide-slate-800/60 text-xs text-slate-700 dark:text-slate-300">
+                                        <!-- Dynamic Template Rows -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- CLOUD SYNC CONFIGURATION MODAL -->
+    <div id="sync-modal" class="fixed inset-0 bg-slate-900/50 dark:bg-slate-950/80 backdrop-blur-sm items-center justify-center hidden z-50 p-4 transition-colors">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl">
+            <div class="flex justify-between items-start">
+                <div class="flex items-center gap-3">
+                    <div class="bg-blue-100 dark:bg-blue-600/15 p-2 rounded-lg text-blue-600 dark:text-blue-400">
+                        <i data-lucide="wifi" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-bold text-slate-900 dark:text-white">Multi-Computer Real-Time Sync</h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Link a free Firebase database to keep all devices updated instantly.</p>
+                    </div>
+                </div>
+                <button onclick="toggleSyncModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Firebase Configuration Object (JSON)</label>
+                    <textarea id="firebase-config-input" rows="8" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-lg p-3 text-xs text-emerald-600 dark:text-emerald-400 font-mono focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500" placeholder='{&#10;  "apiKey": "...",&#10;  "authDomain": "...",&#10;  "databaseURL": "https://your-db.firebaseio.com",&#10;  "projectId": "...",&#10;  "storageBucket": "...",&#10;  "messagingSenderId": "...",&#10;  "appId": "..."&#10;}'></textarea>
+                </div>
+            </div>
+            <div class="flex items-center justify-between gap-3 pt-2">
+                <button onclick="clearSyncConfig()" class="px-4 py-2 bg-rose-50 dark:bg-rose-950/30 hover:bg-rose-100 dark:hover:bg-rose-950/60 border border-rose-200 dark:border-rose-500/30 text-rose-600 dark:text-rose-400 text-xs font-bold rounded-lg transition">
+                    Disconnect / Reset to Local
+                </button>
+                <button onclick="saveSyncConfig()" class="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg transition shadow-md">
+                    Connect Database
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- DISPATCH RUN MODAL -->
+    <div id="dispatch-modal" class="fixed inset-0 bg-slate-900/50 dark:bg-slate-950/80 backdrop-blur-sm items-center justify-center hidden z-50 p-4 transition-colors">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+            <div class="flex justify-between items-start">
+                <div>
+                    <h3 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                        <i data-lucide="send" class="w-5 h-5 text-indigo-600 dark:text-indigo-400"></i> Dispatch Run: <span id="dispatch-model-title" class="text-indigo-600 dark:text-indigo-400">Model</span>
+                    </h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Enter custom lot details to deploy this run across all production sections.</p>
+                </div>
+                <button onclick="toggleDispatchModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="space-y-4">
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Start Date</label>
+                        <input type="date" id="run-start-date" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-lg px-2.5 py-2 text-slate-900 dark:text-white text-xs focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Est. Completion</label>
+                        <input type="date" id="run-end-date" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-lg px-2.5 py-2 text-slate-900 dark:text-white text-xs focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Lot Quantity</label>
+                        <input type="number" id="run-lot-qty" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-lg px-3 py-2 text-slate-900 dark:text-white text-sm focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500" placeholder="1000">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">Target per Hour</label>
+                        <input type="number" id="run-target-hourly" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-lg px-3 py-2 text-slate-900 dark:text-white text-sm focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500" placeholder="125">
+                    </div>
+                </div>
+                <button onclick="confirmDeployment()" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-bold transition shadow-md">
+                    Deploy Active Run
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        lucide.createIcons();
+
+        // Target Date helper
+        const getOffsetDateString = (offsetDays) => {
+            const d = new Date();
+            d.setDate(d.getDate() + offsetDays);
+            return d.toISOString().split('T')[0];
+        };
+
+        // Initialize Daily Filter Defaults
+        document.getElementById('daily-date-filter').value = getOffsetDateString(0);
+
+        // Theme Toggle Logic
+        function toggleTheme() {
+            document.documentElement.classList.toggle('dark');
+            const isDark = document.documentElement.classList.contains('dark');
+            localStorage.setItem('apex_mes_theme', isDark ? 'dark' : 'light');
+        }
+
+        // Initialize Theme
+        if (localStorage.getItem('apex_mes_theme') === 'dark' || (!('apex_mes_theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            document.documentElement.classList.add('dark');
+        } else {
+            document.documentElement.classList.remove('dark');
+        }
+
+        // Real-Time Local State Configuration
+        let sectionsData = { smt: [], subwork: [], manual_insert: [], assembly: [], packing: [] };
+        let modelMasterDB = [];
+        let activeScreen = 'main_dashboard';
+        let selectedTemplateIndexForDispatch = null;
+        let editingTemplateIndex = null;
+
+        // Firebase Sync Engine References
+        let dbRef = null;
+        let isCloudMode = false;
+
+        function checkDelayed(completionDateStr, completionRate) {
+            if (!completionDateStr || completionRate >= 100) return false;
+            const compDate = new Date(completionDateStr);
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            return compDate < today;
+        }
+
+        function updateClock() {
+            const now = new Date();
+            document.getElementById('current-time').textContent = now.toLocaleTimeString('en-US', {
+                timeZone: 'Asia/Manila',
+                hour: '2-digit', 
+                minute:'2-digit', 
+                second:'2-digit'
+            });
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+
+        // ================= DATABASE SYNC ENGINE =================
+        function initSyncEngine() {
+            const storedConfig = localStorage.getItem('apex_mes_firebase_config');
+            if (storedConfig) {
+                try {
+                    const parsed = JSON.parse(storedConfig);
+                    document.getElementById('firebase-config-input').value = JSON.stringify(parsed, null, 2);
+                    
+                    firebase.initializeApp(parsed);
+                    dbRef = firebase.database().ref('apex_mes_data_v5'); // Updated version tracking due to daily structure change
+                    isCloudMode = true;
+
+                    dbRef.on('value', (snapshot) => {
+                        const val = snapshot.val();
+                        if (val) {
+                            sectionsData = val.sectionsData || { smt: [], subwork: [], manual_insert: [], assembly: [], packing: [] };
+                            modelMasterDB = val.modelMasterDB || [];
+                            refreshViews();
+                        }
+                    });
+
+                    updateSyncUI(true);
+                    return;
+                } catch (e) {
+                    console.error("Firebase Initialization Failed. Falling back to LocalStorage.", e);
+                }
+            }
+
+            isCloudMode = false;
+            // Version 5 reset to support the new Date Dictionary structure
+            const savedSections = localStorage.getItem('apex_mes_sections_v5');
+            const savedTemplates = localStorage.getItem('apex_mes_templates_v5');
+            
+            if (savedSections) {
+                sectionsData = JSON.parse(savedSections);
+            } else {
+                // Initialize with daily structure containing 11 hours arrays containing empty strings 
+                sectionsData = {
+                    smt: [
+                        { id: 1, model: 'Titan-Pro', subassy: 'SA-Chassis-M1', startDate: getOffsetDateString(-1), endDate: getOffsetDateString(2), lotQty: 1000, target: 120, dailyData: { [getOffsetDateString(0)]: [110, 120, 115, 125, 120, "", "", "", "", "", ""] } },
+                    ],
+                    subwork: [
+                        { id: 1, model: 'Titan-Pro', subassy: 'SA-Cable-T1', startDate: getOffsetDateString(-1), endDate: getOffsetDateString(2), lotQty: 1000, target: 200, dailyData: { [getOffsetDateString(0)]: [190, 210, 205, 200, 185, "", "", "", "", "", ""] } }
+                    ],
+                    manual_insert: [], assembly: [], packing: []
+                };
+            }
+
+            if (savedTemplates) {
+                modelMasterDB = JSON.parse(savedTemplates);
+            } else {
+                modelMasterDB = [
+                    { 
+                        model: 'Titan-Pro', 
+                        sections: {
+                            smt: ['SA-Chassis-M1', 'SA-Solder-M2'],
+                            subwork: ['SA-Cable-T1'],
+                            manual_insert: ['SA-DIP-H1'],
+                            assembly: ['Final-Box-1'],
+                            packing: ['Carton-Ship-1']
+                        }
+                    }
+                ];
+            }
+
+            updateSyncUI(false);
+            refreshViews();
+        }
+
+        function pushData() {
+            if (isCloudMode && dbRef) {
+                dbRef.set({ sectionsData, modelMasterDB });
+            } else {
+                localStorage.setItem('apex_mes_sections_v5', JSON.stringify(sectionsData));
+                localStorage.setItem('apex_mes_templates_v5', JSON.stringify(modelMasterDB));
+                refreshViews();
+            }
+        }
+
+        function updateSyncUI(online) {
+            const icon = document.getElementById('sync-status-icon');
+            const label = document.getElementById('sync-status-label');
+            const sub = document.getElementById('sync-status-sub');
+            if (online) {
+                icon.className = "w-10 h-10 rounded-full bg-blue-100 dark:bg-blue-900 flex items-center justify-center font-bold text-blue-600 dark:text-blue-300";
+                icon.innerText = "DB";
+                label.innerText = "Cloud Synced";
+                sub.className = "text-emerald-600 dark:text-emerald-400 flex items-center gap-1 text-[11px] font-bold";
+                sub.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500 dark:bg-emerald-400 inline-block animate-pulse"></span> Multi-computer active`;
+            } else {
+                icon.className = "w-10 h-10 rounded-full bg-slate-200 dark:bg-slate-800 flex items-center justify-center font-bold text-amber-600 dark:text-amber-400";
+                icon.innerText = "LS";
+                label.innerText = "Local Storage";
+                sub.className = "text-amber-600 dark:text-amber-400 flex items-center gap-1 text-[11px] font-bold";
+                sub.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500 dark:bg-amber-400 inline-block"></span> Save on refresh only`;
+            }
+        }
+
+        function toggleSyncModal() {
+            const el = document.getElementById('sync-modal');
+            el.classList.toggle('hidden');
+            el.classList.toggle('flex');
+        }
+
+        function saveSyncConfig() {
+            const val = document.getElementById('firebase-config-input').value.trim();
+            if (!val) return;
+            try {
+                JSON.parse(val);
+                localStorage.setItem('apex_mes_firebase_config', val);
+                alert("Database config saved! Restarting system sync...");
+                window.location.reload();
+            } catch (e) {
+                alert("Invalid JSON Object structure. Please double check.");
+            }
+        }
+
+        function clearSyncConfig() {
+            localStorage.removeItem('apex_mes_firebase_config');
+            alert("Disconnected. Resetting to Local Storage fallback.");
+            window.location.reload();
+        }
+
+        // ================= SCREEN WORKSPACE NAVIGATION =================
+        function switchSection(sectionId) {
+            activeScreen = sectionId;
+            const navElements = ['main_dashboard', 'model_master', 'smt', 'subwork', 'manual_insert', 'assembly', 'packing'];
+            
+            navElements.forEach(id => {
+                const el = document.getElementById(`nav-${id}`);
+                if (id === sectionId) {
+                    if(id === 'main_dashboard') {
+                        el.className = "w-full flex items-center gap-3 px-4 py-3 rounded-lg bg-blue-600 text-white font-bold transition text-left shadow-md shadow-blue-500/20";
+                    } else {
+                        // Blue bg for other active tabs
+                        el.className = "w-full flex items-center justify-between px-4 py-3 rounded-lg bg-blue-600 text-white font-bold transition text-left shadow-md shadow-blue-500/20";
+                    }
+                } else {
+                    el.className = "w-full flex items-center justify-between px-4 py-3 rounded-lg text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-slate-100 transition text-left font-medium";
+                }
+            });
+
+            const mainDashboardView = document.getElementById('main-dashboard-view');
+            const productionLineView = document.getElementById('production-line-view');
+            const modelMasterView = document.getElementById('model-master-view');
+
+            if (sectionId === 'main_dashboard') {
+                mainDashboardView.classList.remove('hidden');
+                productionLineView.classList.add('hidden');
+                modelMasterView.classList.add('hidden');
+                document.getElementById('active-section-title').innerText = "Planning Overview";
+                document.getElementById('active-section-desc').innerText = "Factory-wide operational summary and model-level completion trackers";
+            } else if (sectionId === 'model_master') {
+                mainDashboardView.classList.add('hidden');
+                productionLineView.classList.add('hidden');
+                modelMasterView.classList.remove('hidden');
+                document.getElementById('active-section-title').innerText = "Model Master Configuration";
+                document.getElementById('active-section-desc').innerText = "Define model structures and dispatch runs to production lines";
+            } else {
+                mainDashboardView.classList.add('hidden');
+                productionLineView.classList.remove('hidden');
+                modelMasterView.classList.add('hidden');
+                const titles = { smt: 'SMT Section', subwork: 'Subwork Section', manual_insert: 'Manual Insert Section', assembly: 'Assembly Section', packing: 'Packing Section' };
+                document.getElementById('active-section-title').innerText = titles[sectionId];
+                document.getElementById('active-section-desc').innerText = `Daily production schedules and hourly yields for ${titles[sectionId]}`;
+            }
+            refreshViews();
+        }
+
+        function refreshViews() {
+            if (activeScreen === 'main_dashboard') {
+                buildExecutiveDashboard();
+                buildMasterDatabaseTable();
+            } else if (activeScreen === 'model_master') {
+                buildMasterDatabaseTable();
+            } else {
+                buildMasterDatabaseTable(); // Keep it synced in line view too
+                buildTable();
+            }
+        }
+
+        // ================= BUSINESS LOGIC: MODEL MASTER CONFIG =================
+        function saveToModelMaster() {
+            const model = document.getElementById('master-model-name').value.trim();
+            if (!model) { alert('Please enter a valid Model Name.'); return; }
+
+            const parseInput = (id) => document.getElementById(id).value.split(',').map(s => s.trim()).filter(s => s !== '');
+
+            const sections = {
+                smt: parseInput('sub-smt'), subwork: parseInput('sub-subwork'), manual_insert: parseInput('sub-manual'), assembly: parseInput('sub-assembly'), packing: parseInput('sub-packing')
+            };
+
+            if (editingTemplateIndex !== null) {
+                modelMasterDB[editingTemplateIndex] = { model, sections };
+                resetEditor();
+            } else {
+                modelMasterDB.push({ model, sections });
+                clearEditorInputs();
+            }
+            pushData();
+        }
+
+        function editTemplate(index) {
+            editingTemplateIndex = index;
+            const template = modelMasterDB[index];
+            document.getElementById('master-model-name').value = template.model;
+            document.getElementById('sub-smt').value = template.sections.smt.join(', ');
+            document.getElementById('sub-subwork').value = template.sections.subwork.join(', ');
+            document.getElementById('sub-manual').value = template.sections.manual_insert.join(', ');
+            document.getElementById('sub-assembly').value = template.sections.assembly.join(', ');
+            document.getElementById('sub-packing').value = template.sections.packing.join(', ');
+
+            document.getElementById('save-template-btn').innerText = "Update Model Template";
+            document.getElementById('save-template-btn').classList.replace('bg-indigo-600', 'bg-emerald-600');
+            document.getElementById('save-template-btn').classList.replace('hover:bg-indigo-700', 'hover:bg-emerald-700');
+            document.getElementById('cancel-edit-btn').classList.remove('hidden');
+        }
+
+        function resetEditor() {
+            editingTemplateIndex = null;
+            clearEditorInputs();
+            document.getElementById('save-template-btn').innerText = "Save Model Template";
+            document.getElementById('save-template-btn').classList.replace('bg-emerald-600', 'bg-indigo-600');
+            document.getElementById('save-template-btn').classList.replace('hover:bg-emerald-700', 'hover:bg-indigo-700');
+            document.getElementById('cancel-edit-btn').classList.add('hidden');
+        }
+
+        function clearEditorInputs() {
+            ['master-model-name', 'sub-smt', 'sub-subwork', 'sub-manual', 'sub-assembly', 'sub-packing'].forEach(id => { document.getElementById(id).value = ''; });
+        }
+
+        function removeTemplate(index) {
+            if(confirm("Are you sure you want to delete this template?")) {
+                modelMasterDB.splice(index, 1);
+                if (editingTemplateIndex === index) resetEditor();
+                pushData();
+            }
+        }
+
+        function buildMasterDatabaseTable() {
+            const tbody = document.getElementById('master-db-body');
+            tbody.innerHTML = '';
+
+            modelMasterDB.forEach((item, index) => {
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-slate-50 dark:hover:bg-slate-900/60 border-b border-slate-100 dark:border-slate-800/40";
+                
+                let secSummaryHtml = '';
+                const keys = { smt: 'SMT', subwork: 'SUB', manual_insert: 'MAN', assembly: 'ASY', packing: 'PKG' };
+                
+                Object.keys(keys).forEach(key => {
+                    const subs = item.sections[key] || [];
+                    if (subs.length > 0) {
+                        secSummaryHtml += `
+                            <div class="mb-1 text-[11px]">
+                                <span class="text-indigo-600 dark:text-indigo-400 font-bold uppercase mr-1">${keys[key]}:</span> 
+                                <span>${subs.join(', ')}</span>
+                            </div>
+                        `;
+                    }
+                });
+
+                tr.innerHTML = `
+                    <td class="p-4 font-bold text-slate-900 dark:text-white align-top">${item.model}</td>
+                    <td class="p-4 align-top">${secSummaryHtml || '<span class="text-slate-400 dark:text-slate-600 italic">No sub-assemblies assigned</span>'}</td>
+                    <td class="p-4 text-right align-top flex items-center justify-end gap-2">
+                        <button onclick="editTemplate(${index})" class="text-slate-400 hover:text-blue-500 p-1.5 transition" title="Edit Template">
+                            <i data-lucide="pencil" class="w-4 h-4"></i>
+                        </button>
+                        <button onclick="removeTemplate(${index})" class="text-slate-400 hover:text-rose-500 p-1.5 transition" title="Delete Template">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                        <button onclick="openDispatchModal(${index})" class="px-3 py-1.5 bg-indigo-50 dark:bg-indigo-600/10 hover:bg-indigo-100 dark:hover:bg-indigo-500/20 text-indigo-700 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-500/30 rounded-md transition text-xs font-bold flex items-center gap-1 shadow-sm">
+                            <i data-lucide="send" class="w-3.5 h-3.5"></i> Dispatch Run
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+            lucide.createIcons();
+        }
+
+        // ================= DISPATCH RUN FLOW =================
+        function openDispatchModal(index) {
+            selectedTemplateIndexForDispatch = index;
+            const template = modelMasterDB[index];
+            document.getElementById('dispatch-model-title').innerText = template.model;
+            document.getElementById('run-start-date').value = getOffsetDateString(0);
+            document.getElementById('run-end-date').value = getOffsetDateString(1);
+            document.getElementById('run-lot-qty').value = '';
+            document.getElementById('run-target-hourly').value = '';
+            
+            const el = document.getElementById('dispatch-modal');
+            el.classList.remove('hidden');
+            el.classList.add('flex');
+        }
+
+        function toggleDispatchModal() {
+            const el = document.getElementById('dispatch-modal');
+            el.classList.add('hidden');
+            el.classList.remove('flex');
+        }
+
+        function confirmDeployment() {
+            const template = modelMasterDB[selectedTemplateIndexForDispatch];
+            if (!template) return;
+
+            const startDate = document.getElementById('run-start-date').value;
+            const endDate = document.getElementById('run-end-date').value;
+            const lotQty = parseInt(document.getElementById('run-lot-qty').value) || 0;
+            const target = parseInt(document.getElementById('run-target-hourly').value) || 0;
+
+            if (!startDate || !endDate || lotQty <= 0 || target <= 0) {
+                alert('Please provide valid run-time dates, lot quantities, and target metrics.');
+                return;
+            }
+
+            const sections = ['smt', 'subwork', 'manual_insert', 'assembly', 'packing'];
+
+            sections.forEach(secKey => {
+                const subAssysForSection = template.sections[secKey] || [];
+                subAssysForSection.forEach(sub => {
+                    const list = sectionsData[secKey];
+                    const nextId = list.length > 0 ? Math.max(...list.map(o => o.id)) + 1 : 1;
+                    
+                    list.push({
+                        id: nextId, model: template.model, subassy: sub, startDate: startDate, endDate: endDate,
+                        lotQty: lotQty, target: target,
+                        dailyData: {
+                            [startDate]: Array(11).fill("") // Initialize 11 hours empty string for the start date
+                        }
+                    });
+                });
+            });
+
+            toggleDispatchModal();
+            pushData();
+            alert(`Dispatched "${template.model}" across lines with unique sub-assembly rules!`);
+        }
+
+        // ================= BUSINESS LOGIC: LINE SECTION MATRIX =================
+        function removeRow(rowId) {
+            sectionsData[activeScreen] = sectionsData[activeScreen].filter(item => item.id !== rowId);
+            pushData();
+        }
+
+        function handleCellChange(rowId, field, inputElement) {
+            const list = sectionsData[activeScreen];
+            const item = list.find(o => o.id === rowId);
+            if (item) {
+                item[field] = (field === 'lotQty' || field === 'target') ? (parseInt(inputElement.value) || 0) : inputElement.value;
+                pushData();
+            }
+        }
+
+        function handleHourlyChange(rowId, dateStr, hIdx, inputElement) {
+            const list = sectionsData[activeScreen];
+            const item = list.find(o => o.id === rowId);
+            if (item) {
+                if (!item.dailyData) item.dailyData = {};
+                if (!item.dailyData[dateStr]) item.dailyData[dateStr] = Array(11).fill("");
+                item.dailyData[dateStr][hIdx] = inputElement.value === "" ? "" : parseInt(inputElement.value);
+                pushData();
+            }
+        }
+
+        function buildTable() {
+            const tbody = document.getElementById('horizontal-table-body');
+            tbody.innerHTML = '';
+            const list = sectionsData[activeScreen];
+            
+            const filterDate = document.getElementById('daily-date-filter').value || getOffsetDateString(0);
+
+            if (list.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="20" class="p-8 text-center text-slate-500">No active line runs. Go to the Model Master Configuration to Dispatch a run.</td></tr>`;
+                return;
+            }
+
+            list.forEach(row => {
+                // Safely sum across all recorded days in the dailyData
+                let cumOut = 0;
+                if (row.dailyData) {
+                    Object.values(row.dailyData).forEach(dayArr => {
+                        cumOut += dayArr.reduce((sum, val) => val !== "" ? sum + Number(val) : sum, 0);
+                    });
+                }
+                
+                // Ensure array for filtered date
+                if (!row.dailyData) row.dailyData = {};
+                if (!row.dailyData[filterDate]) row.dailyData[filterDate] = Array(11).fill("");
+                const dayHours = row.dailyData[filterDate];
+
+                const compRate = row.lotQty > 0 ? Math.round((cumOut / row.lotQty) * 100) : 0;
+                const isDelayed = checkDelayed(row.endDate, compRate);
+
+                let compClass = "text-rose-600 dark:text-rose-500";
+                if (compRate >= 100) compClass = "text-emerald-600 dark:text-emerald-400";
+                else if (compRate >= 70) compClass = "text-amber-600 dark:text-amber-400";
+
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-slate-50 dark:hover:bg-slate-900/40 border-b border-slate-100 dark:border-slate-800/40 transition-colors";
+                
+                let rowHtml = `
+                    <td class="px-2 py-1 sticky left-0 bg-white dark:bg-slate-950 border-r border-slate-200 dark:border-slate-800 z-10 w-28">
+                        <input type="text" value="${row.model}" 
+                               onchange="handleCellChange(${row.id}, 'model', this)"
+                               class="w-full bg-transparent border-b border-transparent hover:border-slate-300 dark:hover:border-slate-600 focus:border-blue-500 px-1 py-1 text-slate-900 dark:text-white font-bold text-xs focus:outline-none transition">
+                    </td>
+                    <td class="px-2 py-1 w-28">
+                        <input type="text" value="${row.subassy}" 
+                               onchange="handleCellChange(${row.id}, 'subassy', this)"
+                               class="w-full bg-transparent border-b border-transparent hover:border-slate-300 dark:hover:border-slate-600 focus:border-blue-500 px-1 py-1 text-slate-900 dark:text-white text-xs focus:outline-none transition">
+                    </td>
+                    <td class="px-2 py-1 w-20">
+                        <input type="date" value="${row.startDate}" 
+                               onchange="handleCellChange(${row.id}, 'startDate', this)"
+                               class="w-full bg-transparent text-center text-[10px] font-bold text-slate-700 dark:text-slate-300 focus:outline-none cursor-pointer">
+                    </td>
+                    <td class="px-2 py-1 w-20">
+                        <input type="date" value="${row.endDate}" 
+                               onchange="handleCellChange(${row.id}, 'endDate', this)"
+                               class="w-full bg-transparent text-center text-[10px] font-bold ${isDelayed ? 'text-rose-600' : 'text-slate-700 dark:text-slate-300'} focus:outline-none cursor-pointer">
+                    </td>
+                    <td class="px-2 py-1 w-16">
+                        <input type="number" value="${row.lotQty}" 
+                               onchange="handleCellChange(${row.id}, 'lotQty', this)"
+                               class="w-full bg-slate-100 dark:bg-slate-800 rounded px-1 py-1 text-slate-700 dark:text-slate-300 font-bold text-center text-[11px] focus:outline-none focus:ring-1 focus:ring-blue-500">
+                    </td>
+                    <td class="px-2 py-1 border-r border-slate-200 dark:border-slate-800 w-16">
+                        <input type="number" value="${row.target}" 
+                               onchange="handleCellChange(${row.id}, 'target', this)"
+                               class="w-full bg-slate-100 dark:bg-slate-800 rounded px-1 py-1 text-blue-600 dark:text-blue-400 text-center font-bold text-[11px] focus:outline-none focus:ring-1 focus:ring-blue-500">
+                    </td>
+                `;
+
+                dayHours.forEach((hourVal, hIdx) => {
+                    let colorClass = "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white";
+                    
+                    // Specific hour adjustments for breaks
+                    let currentTarget = row.target;
+                    // Index 2 is 09-10, Index 6 is 14-15 (after 12-13 removal)
+                    if (hIdx === 2 || hIdx === 6) { 
+                        currentTarget = row.target * 0.75;
+                    }
+
+                    // Smart conditional formatting if input is not empty
+                    if (hourVal !== "") {
+                        if (Number(hourVal) >= currentTarget) {
+                            // Target Met = Green Highlight
+                            colorClass = "bg-emerald-100 dark:bg-emerald-900/50 border-emerald-400 dark:border-emerald-500/50 text-emerald-900 dark:text-emerald-100 shadow-sm";
+                        } else {
+                            // Target Missed = Red Highlight
+                            colorClass = "bg-rose-100 dark:bg-rose-900/50 border-rose-400 dark:border-rose-500/50 text-rose-900 dark:text-rose-100 shadow-sm";
+                        }
+                    }
+
+                    rowHtml += `
+                        <td class="px-0.5 py-1 text-center bg-slate-50/30 dark:bg-slate-900/10 ${hIdx === 10 ? 'border-r border-slate-200 dark:border-slate-800' : ''}">
+                            <input type="number" value="${hourVal}" 
+                                   onchange="handleHourlyChange(${row.id}, '${filterDate}', ${hIdx}, this)"
+                                   class="w-10 sm:w-11 md:w-12 border rounded px-1 py-1 text-center font-bold text-[11px] focus:outline-none focus:ring-1 focus:ring-blue-500 transition-colors ${colorClass}">
+                        </td>
+                    `;
+                });
+
+                rowHtml += `
+                    <td class="px-2 py-1 text-center bg-blue-50 dark:bg-blue-950/10 font-bold text-slate-900 dark:text-white text-xs">${cumOut.toLocaleString()}</td>
+                    <td class="px-2 py-1 text-right font-black text-xs ${compClass}">${compRate}%</td>
+                    
+                    <td class="px-2 py-1 text-center">
+                        <button onclick="removeRow(${row.id})" class="text-slate-400 hover:text-rose-500 transition">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </td>
+                `;
+
+                tr.innerHTML = rowHtml;
+                tbody.appendChild(tr);
+            });
+
+            lucide.createIcons();
+        }
+
+        // ================= BUSINESS LOGIC: UNIFIED HORIZONTAL PLANNING OVERVIEW =================
+        function buildExecutiveDashboard() {
+            const tbody = document.getElementById('executive-horizontal-tbody');
+            tbody.innerHTML = '';
+            const sections = ['smt', 'subwork', 'manual_insert', 'assembly', 'packing'];
+            const activeModels = new Set();
+            
+            sections.forEach(secKey => {
+                sectionsData[secKey].forEach(item => { if (item.model.trim()) activeModels.add(item.model.trim()); });
+            });
+
+            let globalOutput = 0; let globalLot = 0;
+
+            if (activeModels.size === 0) {
+                tbody.innerHTML = `<tr><td colspan="9" class="p-6 text-center text-slate-500 font-medium text-sm">No active production model runs deployed. Create or dispatch templates from the Line Sections dashboards.</td></tr>`;
+            } else {
+                activeModels.forEach(modelName => {
+                    let lotQty = 0; let modelEndDate = '';
+                    const sectionMetrics = {
+                        smt: { out: 0, target: 0, assigned: false }, subwork: { out: 0, target: 0, assigned: false },
+                        manual_insert: { out: 0, target: 0, assigned: false }, assembly: { out: 0, target: 0, assigned: false },
+                        packing: { out: 0, target: 0, assigned: false }
+                    };
+
+                    sections.forEach(secKey => {
+                        const items = sectionsData[secKey].filter(i => i.model.trim() === modelName);
+                        if (items.length > 0) {
+                            sectionMetrics[secKey].assigned = true;
+                            items.forEach(item => {
+                                let totalItemOut = 0;
+                                if (item.dailyData) {
+                                    Object.values(item.dailyData).forEach(dayArr => {
+                                        totalItemOut += dayArr.reduce((sum, val) => val !== "" ? sum + Number(val) : sum, 0);
+                                    });
+                                }
+
+                                sectionMetrics[secKey].out += totalItemOut;
+                                sectionMetrics[secKey].target += item.lotQty;
+                                lotQty = Math.max(lotQty, item.lotQty);
+                                if (item.endDate) modelEndDate = item.endDate; 
+                            });
+                        }
+                    });
+
+                    let rowHtml = `<td class="p-4 font-bold text-slate-900 dark:text-white text-sm">${modelName}</td>`;
+                    rowHtml += `<td class="p-4 text-center text-slate-700 dark:text-slate-300 font-bold text-sm">${lotQty.toLocaleString()}</td>`;
+
+                    let totalActiveSubAssysOutput = 0; let totalActiveSubAssysTarget = 0;
+
+                    sections.forEach(secKey => {
+                        const metric = sectionMetrics[secKey];
+                        if (!metric.assigned) {
+                            rowHtml += `<td class="p-4 text-center"><span class="text-slate-400 dark:text-slate-600 text-xs uppercase font-bold tracking-wider">N/A</span></td>`;
+                        } else {
+                            const rate = metric.target > 0 ? Math.round((metric.out / metric.target) * 100) : 0;
+                            totalActiveSubAssysOutput += metric.out; totalActiveSubAssysTarget += metric.target;
+                            let color = "text-rose-700 bg-rose-100 border-rose-200 dark:text-rose-500 dark:bg-rose-500/10 dark:border-rose-500/20";
+                            if (rate >= 100) color = "text-emerald-700 bg-emerald-100 border-emerald-200 dark:text-emerald-400 dark:bg-emerald-500/10 dark:border-emerald-500/20";
+                            else if (rate >= 70) color = "text-amber-700 bg-amber-100 border-amber-200 dark:text-amber-400 dark:bg-amber-500/10 dark:border-amber-500/20";
+
+                            rowHtml += `
+                                <td class="p-4 text-center">
+                                    <div class="inline-flex flex-col items-center">
+                                        <span class="px-2.5 py-1 rounded font-black text-xs border ${color}">${rate}%</span>
+                                    </div>
+                                </td>
+                            `;
+                        }
+                    });
+
+                    const modelAggRate = totalActiveSubAssysTarget > 0 ? Math.round((totalActiveSubAssysOutput / totalActiveSubAssysTarget) * 100) : 0;
+                    const isDelayed = checkDelayed(modelEndDate, modelAggRate);
+
+                    globalOutput += totalActiveSubAssysOutput; globalLot += totalActiveSubAssysTarget;
+
+                    let globalColor = "text-rose-700 bg-rose-100 border-rose-200 dark:text-rose-400 dark:bg-rose-500/10 dark:border-rose-500/20";
+                    if (modelAggRate >= 100) globalColor = "text-emerald-700 bg-emerald-100 border-emerald-200 dark:text-emerald-400 dark:bg-emerald-500/10 dark:border-emerald-500/20";
+                    else if (modelAggRate >= 70) globalColor = "text-amber-700 bg-amber-100 border-amber-200 dark:text-amber-400 dark:bg-amber-500/10 dark:border-amber-500/20";
+
+                    rowHtml += `
+                        <td class="p-4 text-center text-sm font-bold ${isDelayed ? 'text-rose-600 dark:text-rose-500' : 'text-slate-600 dark:text-slate-400'}">
+                            ${modelEndDate || 'N/A'} ${isDelayed ? '<span class="text-[10px] block text-rose-600 dark:text-rose-500 font-black uppercase animate-pulse mt-0.5">(Delayed)</span>' : ''}
+                        </td>
+                        <td class="p-4 text-right">
+                            <span class="inline-block px-3 py-1.5 rounded border text-sm font-black shadow-sm ${globalColor}">${modelAggRate}%</span>
+                        </td>
+                    `;
+
+                    const tr = document.createElement('tr');
+                    tr.className = "hover:bg-slate-50 dark:hover:bg-slate-900/40 border-b border-slate-100 dark:border-slate-800/40 transition-colors";
+                    tr.innerHTML = rowHtml;
+                    tbody.appendChild(tr);
+                });
+            }
+
+            document.getElementById('dash-total-models').innerText = activeModels.size;
+            document.getElementById('dash-total-output').innerText = globalOutput.toLocaleString();
+            document.getElementById('dash-total-lot').innerText = globalLot.toLocaleString();
+            const globalComp = globalLot > 0 ? Math.round((globalOutput / globalLot) * 100) : 0;
+            document.getElementById('dash-overall-completion').innerText = `${globalComp}%`;
+            lucide.createIcons();
+        }
+
+        initSyncEngine();
+    </script>
+</body>
+</html>
